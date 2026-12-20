@@ -8,35 +8,49 @@ on:
 
 jobs:
   build:
-    name: Build ${{ matrix.config.target }}
-    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         config:
-          - target: win
-          - target: macm1
-          - target: macintel
-          - target: ios
-          - target: android32
-          - target: android64
+          - name: Windows
+            os: windows-latest
+            target: Win64
+          - name: macOS
+            os: macos-latest
+            target: MacOS
+          - name: iOS
+            os: macos-latest
+            target: iOS
+          - name: Android 32-bit
+            os: ubuntu-latest
+            target: Android32
+          - name: Android 64-bit
+            os: ubuntu-latest
+            target: Android64
 
+    name: Build ${{ matrix.config.name }}
+    runs-on: ${{ matrix.config.os }}
     steps:
       - uses: actions/checkout@v7
       - name: Build Geode mod
-        uses: geode-sdk/build-geode-mod-docker@v1
+        uses: geode-sdk/build-geode-mod@main
         with:
+          sdk: v6.1.0
+          combine: true
           target: ${{ matrix.config.target }}
-          upload: true
+          use-cpm-cache: false
 
   merge:
     name: Merge platform builds
     runs-on: ubuntu-latest
     needs: [build]
     steps:
-      - uses: geode-sdk/build-geode-mod-docker/merge@v1
+      - uses: geode-sdk/build-geode-mod/combine@main
+        id: build
+      - uses: actions/upload-artifact@v7
         with:
-          upload: true
+          name: Build Output
+          path: ${{ steps.build.outputs.build-output }}
 
   diagnose:
     name: Report compiler errors (only if build fails)
@@ -80,7 +94,7 @@ jobs:
           echo '## Geode build diagnostics' >> "$summary"
           matches=0
           while IFS= read -r -d '' logfile; do
-            errors=$(grep -Ein 'CMake Error|fatal error:|error:|undefined reference|No such file or directory|manifest unknown|not found' "$logfile" | tail -n 20 || true)
+            errors=$(grep -Ein -A 5 'CMake Error|fatal error:|error:|undefined reference|No such file or directory|manifest unknown|not found' "$logfile" | tail -n 40 || true)
             if [ -n "$errors" ]; then
               echo "### $(basename "$logfile")" >> "$summary"
               printf '%s\n' "$errors" >> "$summary"
