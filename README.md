@@ -14,12 +14,12 @@ The particle option may help on levels that are heavy on particle effects. It ca
 
 ## Build and download
 
-The GitHub Actions workflow builds Windows, macOS, iOS, Android 32-bit, and Android 64-bit targets and combines the result into a `.geode` artifact.
+The GitHub Actions workflow builds Windows, macOS (Apple Silicon and Intel), iOS, Android 32-bit, and Android 64-bit targets, then combines them into one universal `.geode` package.
 
 1. Open the repository's **Actions** tab.
 2. Select **Build Geode Mod** and run it with **Run workflow**, or open a push-triggered run.
-3. Download the **FPS-Booster** artifact from the successful **Package universal mod** job.
-4. Open the `.geode` file with Geode/Geometry Dash to install it.
+3. Download the **Build Output** artifact from the successful **Merge platform builds** job.
+4. Extract the artifact if GitHub downloads it as a ZIP, then open the `.geode` file with Geode/Geometry Dash to install it.
 
 For a local build, install Geode SDK **6.1.0** and build with Geode CLI, or configure CMake with `GEODE_SDK` pointing to the SDK directory.
 
