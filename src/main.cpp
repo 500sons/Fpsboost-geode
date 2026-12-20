@@ -1,6 +1,5 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
-#include <Geode/modify/CCParticleSystemQuad.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/cocos/draw_nodes/CCDrawNode.h>
 
@@ -12,6 +11,33 @@ namespace {
     constexpr float kHudCircleRadius = 27.f;
     constexpr float kHudButtonOffsetX = 38.f;
     constexpr float kHudButtonOffsetY = 58.f;
+
+    bool g_performanceModeWasSet = false;
+    bool g_previousPerformanceMode = false;
+
+    void enableLowDetailMode() {
+        auto* gameManager = GameManager::get();
+        if (!gameManager) {
+            return;
+        }
+
+        if (!g_performanceModeWasSet) {
+            g_previousPerformanceMode = gameManager->m_performanceMode;
+            g_performanceModeWasSet = true;
+        }
+        gameManager->m_performanceMode = true;
+    }
+
+    void restoreLowDetailMode() {
+        if (!g_performanceModeWasSet) {
+            return;
+        }
+
+        if (auto* gameManager = GameManager::get()) {
+            gameManager->m_performanceMode = g_previousPerformanceMode;
+        }
+        g_performanceModeWasSet = false;
+    }
 
     class FpsHud final : public CCNode {
     public:
@@ -118,7 +144,17 @@ namespace {
 
 class $modify(FpsBoosterPlayLayer, PlayLayer) {
     bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (Mod::get()->getSettingValue<bool>("low-detail-mode")) {
+            // GD's native performance mode skips objects that provide an LDM
+            // variant; save and restore the player's previous global setting.
+            enableLowDetailMode();
+        }
+        else {
+            restoreLowDetailMode();
+        }
+
         if (!PlayLayer::init(level, dontCreateObjects)) {
+            restoreLowDetailMode();
             return false;
         }
 
@@ -129,13 +165,9 @@ class $modify(FpsBoosterPlayLayer, PlayLayer) {
         }
         return true;
     }
-};
 
-class $modify(FpsBoosterParticleSystem, CCParticleSystemQuad) {
-    void draw() {
-        if (Mod::get()->getSettingValue<bool>("reduce-effects")) {
-            return;
-        }
-        cocos2d::CCParticleSystemQuad::draw();
+    void onQuit() {
+        PlayLayer::onQuit();
+        restoreLowDetailMode();
     }
 };

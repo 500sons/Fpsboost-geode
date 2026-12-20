@@ -1,16 +1,16 @@
 # FPS Booster
 
-**FPS Booster** is a Geode mod for Geometry Dash 2.2091 by **danik**. It adds a small floating FPS readout during levels and an optional switch to skip drawing particle-system effects. The circle opens the mod's Geode settings so the controls stay native to the loader's selected theme (Material-inspired blue HUD styling).
+**FPS Booster** is a Geode mod for Geometry Dash 2.2091 by **danik**. It adds a small floating FPS readout during levels and an optional switch to enable Geometry Dash's built-in Low Detail Mode while a level is active. The circle opens the mod's Geode settings so the controls stay native to the loader's selected theme (Material-inspired blue HUD styling).
 
 ## Features
 
 - Floating blue FPS circle with a live, half-second average FPS estimate.
 - Tap the circle to open FPS Booster settings in-game.
-- Optional **Reduce particle effects** mode: skips particle-system drawing only. It does not change object hitboxes, gameplay logic, or level data.
-- Toggle the HUD and particle option in the regular Geode mod settings as well.
+- Optional **Low Detail Mode**: uses GD's own low-detail object variants when levels provide them. The mod temporarily turns on the game's performance-mode flag and restores the previous value on exit.
+- Toggle the HUD and Low Detail Mode option in the regular Geode mod settings as well.
 - Minimal per-frame work; the HUD is created in a level and hidden when disabled.
 
-The particle option may help on levels that are heavy on particle effects. It cannot guarantee higher FPS on levels whose main bottleneck is object count, CPU-side game logic, or other rendering work. The mod deliberately does not remove or alter gameplay objects.
+Low Detail Mode only changes objects that have a low-detail variant; levels without LDM variants may look and perform the same. The mod never changes hitboxes, object positions, level data, or gameplay logic. FPS improvements depend on the level and device.
 
 ## Build and download
 

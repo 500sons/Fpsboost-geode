@@ -10,7 +10,7 @@
   "name": "FPS Booster",
   "version": "v1.0.0",
   "developer": "danik",
-  "description": "A lightweight FPS overlay and optional particle-effect reduction for Geometry Dash.",
+  "description": "An in-level FPS overlay with optional Low Detail Mode for Geometry Dash.",
   "repository": "https://github.com/500sons/Fpsboost-geode",
   "tags": ["performance", "utility"],
   "settings": {
@@ -20,9 +20,9 @@
       "type": "bool",
       "default": true
     },
-    "reduce-effects": {
-      "name": "Reduce particle effects",
-      "description": "Skip rendering particle-system effects. This can help on effect-heavy levels; it does not alter gameplay or hitboxes.",
+    "low-detail-mode": {
+      "name": "Enable Low Detail Mode in levels",
+      "description": "Temporarily enables Geometry Dash's built-in Low Detail Mode while a level is loaded. Restores your previous setting when you leave; takes effect when you enter a level.",
       "type": "bool",
       "default": false
     }
