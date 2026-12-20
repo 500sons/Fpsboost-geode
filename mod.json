@@ -71,6 +71,12 @@
       "description": "Temporarily enables Geometry Dash's built-in Low Detail Mode while a level is loaded. Restores your previous setting when you leave; takes effect when you enter a level.",
       "type": "bool",
       "default": false
+    },
+    "ultra-low-graphics": {
+      "name": "Ultra Low Graphics (maximum FPS)",
+      "description": "Best-effort performance mode: enables built-in LDM, hides objects marked as decoration, and disables background/midground visual effects and glitter. Gameplay objects and collisions remain active. Effects vary by device and level; takes effect when entering a level.",
+      "type": "bool",
+      "default": false
     }
   }
 }

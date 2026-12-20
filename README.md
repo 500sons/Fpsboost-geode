@@ -9,9 +9,10 @@
 - Customizable dashboard size and FPS averaging interval.
 - Tap the button to open FPS Booster's settings in-game; the regular Geode settings menu works too.
 - Optional **Low Detail Mode**: uses GD's own low-detail object variants when levels provide them. The mod temporarily turns on the game's performance-mode flag and restores the previous value on exit.
+- Optional **Ultra Low Graphics**: combines built-in LDM with hiding objects the level marks as decoration, background/midground visual effects, and glitter to reduce rendering work. Gameplay objects and collision logic are left in place.
 - The HUD is hidden when disabled and keeps its chosen size inset from the screen edges.
 
-Low Detail Mode only changes objects that have a low-detail variant; levels without LDM variants may look and perform the same. The mod never changes hitboxes, object positions, level data, or gameplay logic. FPS improvements depend on the level and device.
+Ultra Low Graphics is a best-effort optimization, not an FPS guarantee. It can make levels look much simpler, and the gain depends on the level, device, and the source of the slowdown. Both optimization toggles take effect when entering a level. Neither changes hitboxes, object positions, level data, or gameplay logic.
 
 ## Build and download
 

@@ -1,4 +1,6 @@
 #include <Geode/Geode.hpp>
+#include <Geode/modify/GJBaseGameLayer.hpp>
+#include <Geode/modify/GameObject.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/cocos/draw_nodes/CCDrawNode.h>
@@ -16,6 +18,7 @@ namespace {
 
     bool g_performanceModeWasSet = false;
     bool g_previousPerformanceMode = false;
+    bool g_ultraGraphicsActive = false;
 
     void enableLowDetailMode() {
         auto* gameManager = GameManager::get();
@@ -229,9 +232,35 @@ namespace {
     };
 }
 
+// Keep decoration objects hidden even if a visibility/group update tries to
+// reveal them later in the level.
+class $modify(FpsBoosterGameObject, GameObject) {
+    void setVisible(bool visible) {
+        if (g_ultraGraphicsActive && this->m_isDecoration) {
+            visible = false;
+        }
+        GameObject::setVisible(visible);
+    }
+};
+
+// In Ultra Low Graphics mode, hide objects explicitly marked as decoration.
+// They remain in the level's object/collision data; only their rendering is
+// suppressed, so gameplay objects and triggers are not removed.
+class $modify(FpsBoosterGameLayer, GJBaseGameLayer) {
+    void addObject(GameObject* object) {
+        GJBaseGameLayer::addObject(object);
+        if (g_ultraGraphicsActive && object && object->m_isDecoration) {
+            object->setVisible(false);
+        }
+    }
+};
+
 class $modify(FpsBoosterPlayLayer, PlayLayer) {
     bool init(GJGameLevel* level, bool dontCreateObjects) {
-        if (Mod::get()->getSettingValue<bool>("low-detail-mode")) {
+        auto const lowDetailEnabled = Mod::get()->getSettingValue<bool>("low-detail-mode");
+        g_ultraGraphicsActive = Mod::get()->getSettingValue<bool>("ultra-low-graphics");
+
+        if (lowDetailEnabled || g_ultraGraphicsActive) {
             // GD's native performance mode skips objects that provide an LDM
             // variant; save and restore the player's previous global setting.
             enableLowDetailMode();
@@ -241,8 +270,17 @@ class $modify(FpsBoosterPlayLayer, PlayLayer) {
         }
 
         if (!PlayLayer::init(level, dontCreateObjects)) {
+            g_ultraGraphicsActive = false;
             restoreLowDetailMode();
             return false;
+        }
+
+        if (g_ultraGraphicsActive) {
+            // Also stop expensive non-gameplay scene visuals. These affect the
+            // current level only and are discarded with its PlayLayer.
+            this->toggleBGEffectVisibility(false);
+            this->toggleMGVisibility(false);
+            this->toggleGlitter(false);
         }
 
         if (auto* hud = FpsHud::create()) {
@@ -253,6 +291,7 @@ class $modify(FpsBoosterPlayLayer, PlayLayer) {
 
     void onQuit() {
         PlayLayer::onQuit();
+        g_ultraGraphicsActive = false;
         restoreLowDetailMode();
     }
 };
