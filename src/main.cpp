@@ -3,14 +3,16 @@
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/cocos/draw_nodes/CCDrawNode.h>
 
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 using namespace geode::prelude;
 
 namespace {
-    constexpr float kHudCircleRadius = 27.f;
-    constexpr float kHudButtonOffsetX = 38.f;
-    constexpr float kHudButtonOffsetY = 58.f;
+    constexpr float kHudRadius = 37.f;
+    constexpr float kHudDiameter = kHudRadius * 2.f;
+    constexpr float kHudButtonMargin = 12.f;
 
     bool g_performanceModeWasSet = false;
     bool g_previousPerformanceMode = false;
@@ -39,6 +41,16 @@ namespace {
         g_performanceModeWasSet = false;
     }
 
+    CCDrawNode* makeDot(CCPoint const& position, float radius, ccColor4F const& color) {
+        auto* dot = CCDrawNode::create();
+        if (!dot) {
+            return nullptr;
+        }
+        dot->setContentSize({kHudDiameter, kHudDiameter});
+        dot->drawDot(position, radius, color);
+        return dot;
+    }
+
     class FpsHud final : public CCNode {
     public:
         static FpsHud* create() {
@@ -56,35 +68,66 @@ namespace {
                 return false;
             }
 
-            auto* circle = CCDrawNode::create();
-            if (!circle) {
+            auto* face = CCNode::create();
+            if (!face) {
                 return false;
             }
-            circle->setContentSize({kHudCircleRadius * 2.f, kHudCircleRadius * 2.f});
-            circle->drawDot(
-                {kHudCircleRadius, kHudCircleRadius},
-                kHudCircleRadius,
-                {0.13f, 0.37f, 0.78f, 0.97f}
-            );
+            face->setContentSize({kHudDiameter, kHudDiameter});
+
+            // A layered, elevated Material-inspired surface: soft shadow, dark
+            // edge, and a bright blue face. All decoration is drawn in Cocos.
+            auto* shadow = makeDot({kHudRadius, kHudRadius - 2.f}, 36.f, {0.f, 0.f, 0.f, 0.30f});
+            auto* rim = makeDot({kHudRadius, kHudRadius}, 35.f, {0.08f, 0.16f, 0.35f, 1.f});
+            auto* surface = makeDot({kHudRadius, kHudRadius}, 32.f, {0.24f, 0.37f, 0.96f, 1.f});
+            if (!shadow || !rim || !surface) {
+                return false;
+            }
+            face->addChild(shadow);
+            face->addChild(rim);
+            face->addChild(surface);
+
+            // Small traffic-light indicator communicates current performance.
+            m_statusGreen = makeDot({61.f, 60.f}, 4.2f, {0.45f, 0.90f, 0.68f, 1.f});
+            m_statusAmber = makeDot({61.f, 60.f}, 4.2f, {1.f, 0.76f, 0.34f, 1.f});
+            m_statusRed = makeDot({61.f, 60.f}, 4.2f, {1.f, 0.42f, 0.42f, 1.f});
+            if (!m_statusGreen || !m_statusAmber || !m_statusRed) {
+                return false;
+            }
+            face->addChild(m_statusGreen);
+            face->addChild(m_statusAmber);
+            face->addChild(m_statusRed);
+            m_statusGreen->setVisible(false);
+            m_statusAmber->setVisible(false);
+            m_statusRed->setVisible(false);
 
             m_fpsTitle = CCLabelBMFont::create("FPS", "bigFont.fnt");
             m_fpsValue = CCLabelBMFont::create("--", "bigFont.fnt");
-            if (!m_fpsTitle || !m_fpsValue) {
+            m_frameTime = CCLabelBMFont::create("-- ms", "bigFont.fnt");
+            m_peakValue = CCLabelBMFont::create("MAX --", "bigFont.fnt");
+            if (!m_fpsTitle || !m_fpsValue || !m_frameTime || !m_peakValue) {
                 return false;
             }
 
-            // Material-inspired blue surface with a crisp two-line readout.
-            m_fpsTitle->setScale(0.34f);
-            m_fpsTitle->setPosition({kHudCircleRadius, 34.f});
-            m_fpsValue->setScale(0.40f);
-            m_fpsValue->setPosition({kHudCircleRadius, 18.f});
+            m_fpsTitle->setScale(0.30f);
+            m_fpsTitle->setPosition({kHudRadius, 55.f});
+            m_fpsValue->setScale(0.52f);
+            m_fpsValue->setPosition({kHudRadius, 40.f});
+            m_frameTime->setScale(0.27f);
+            m_frameTime->setPosition({kHudRadius, 25.f});
+            m_peakValue->setScale(0.23f);
+            m_peakValue->setPosition({kHudRadius, 12.f});
+
             m_fpsTitle->setColor({255, 255, 255});
             m_fpsValue->setColor({255, 255, 255});
-            circle->addChild(m_fpsTitle);
-            circle->addChild(m_fpsValue);
+            m_frameTime->setColor({232, 237, 255});
+            m_peakValue->setColor({208, 219, 255});
+            face->addChild(m_fpsTitle);
+            face->addChild(m_fpsValue);
+            face->addChild(m_frameTime);
+            face->addChild(m_peakValue);
 
             auto* button = CCMenuItemSpriteExtra::create(
-                circle,
+                face,
                 this,
                 menu_selector(FpsHud::onPressed)
             );
@@ -92,17 +135,13 @@ namespace {
                 return false;
             }
 
-            auto* menu = CCMenu::create();
-            if (!menu) {
+            m_menu = CCMenu::create();
+            if (!m_menu) {
                 return false;
             }
-            menu->addChild(button);
-            menu->setPosition({
-                CCDirector::sharedDirector()->getWinSize().width - kHudButtonOffsetX,
-                CCDirector::sharedDirector()->getWinSize().height - kHudButtonOffsetY
-            });
-            this->addChild(menu);
-
+            m_menu->addChild(button);
+            this->addChild(m_menu);
+            this->refreshButtonLayout(true);
             this->scheduleUpdate();
             return true;
         }
@@ -112,33 +151,81 @@ namespace {
 
             if (!Mod::get()->getSettingValue<bool>("show-hud")) {
                 this->setVisible(false);
+                m_frameCount = 0;
+                m_elapsed = 0.f;
                 return;
             }
             this->setVisible(true);
+            this->refreshButtonLayout(false);
 
-            ++m_frameCount;
+            auto const showFrameTime = Mod::get()->getSettingValue<bool>("show-frame-time");
+            auto const showPeak = Mod::get()->getSettingValue<bool>("show-peak-fps");
+            m_frameTime->setVisible(showFrameTime);
+            m_peakValue->setVisible(showPeak);
+
+            m_frameCount++;
             m_elapsed += dt;
-            if (m_elapsed >= 0.5f) {
-                auto const fps = static_cast<unsigned int>(m_frameCount / m_elapsed + 0.5f);
-                char text[8];
-                std::snprintf(text, sizeof(text), "%u", fps);
-                m_fpsValue->setString(text);
-                m_frameCount = 0;
-                m_elapsed = 0.f;
+            auto const sampleInterval = Mod::get()->getSettingValue<float>("fps-update-interval");
+            if (m_elapsed < sampleInterval || m_frameCount == 0) {
+                return;
             }
+
+            auto const measuredFps = static_cast<float>(m_frameCount) / m_elapsed;
+            auto const fps = static_cast<unsigned int>(measuredFps + 0.5f);
+            m_peakFps = std::max(m_peakFps, fps);
+
+            char text[24];
+            std::snprintf(text, sizeof(text), "%u", fps);
+            m_fpsValue->setString(text);
+
+            std::snprintf(text, sizeof(text), "%.1f ms", 1000.f / measuredFps);
+            m_frameTime->setString(text);
+
+            std::snprintf(text, sizeof(text), "MAX %u", m_peakFps);
+            m_peakValue->setString(text);
+
+            m_statusGreen->setVisible(fps >= 55);
+            m_statusAmber->setVisible(fps >= 30 && fps < 55);
+            m_statusRed->setVisible(fps < 30);
+
+            m_frameCount = 0;
+            m_elapsed = 0.f;
         }
 
     private:
+        void refreshButtonLayout(bool force) {
+            auto const scale = Mod::get()->getSettingValue<float>("hud-size");
+            auto const windowSize = CCDirector::sharedDirector()->getWinSize();
+            if (!force && std::fabs(scale - m_appliedScale) < 0.001f &&
+                windowSize.width == m_lastWindowSize.width &&
+                windowSize.height == m_lastWindowSize.height) {
+                return;
+            }
+
+            m_appliedScale = scale;
+            m_lastWindowSize = windowSize;
+            m_menu->setScale(scale);
+            auto const inset = kHudRadius * scale + kHudButtonMargin;
+            m_menu->setPosition({windowSize.width - inset, windowSize.height - inset});
+        }
+
         void onPressed(CCObject*) {
-            // Opens Geode's settings popup, which follows the player's selected
-            // theme and exposes the live performance toggles.
             geode::openSettingsPopup(Mod::get());
         }
 
+        CCMenu* m_menu = nullptr;
         CCLabelBMFont* m_fpsTitle = nullptr;
         CCLabelBMFont* m_fpsValue = nullptr;
+        CCLabelBMFont* m_frameTime = nullptr;
+        CCLabelBMFont* m_peakValue = nullptr;
+        CCDrawNode* m_statusGreen = nullptr;
+        CCDrawNode* m_statusAmber = nullptr;
+        CCDrawNode* m_statusRed = nullptr;
         unsigned int m_frameCount = 0;
+        unsigned int m_peakFps = 0;
         float m_elapsed = 0.f;
+        float m_appliedScale = -1.f;
+        CCSize m_lastWindowSize = CCSizeZero;
     };
 }
 
@@ -158,8 +245,6 @@ class $modify(FpsBoosterPlayLayer, PlayLayer) {
             return false;
         }
 
-        // Keep the lightweight node alive even when hidden so the toggle can
-        // be changed without restarting the level.
         if (auto* hud = FpsHud::create()) {
             this->addChild(hud, 10000);
         }
