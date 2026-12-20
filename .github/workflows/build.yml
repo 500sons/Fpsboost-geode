@@ -85,10 +85,11 @@ jobs:
               else
                 rm -f "$logfile"
               fi
+              find "/tmp/geode-build-logs/${job_id}" -type f -print >> "$GITHUB_STEP_SUMMARY"
             else
-              printf 'Could not retrieve logs for job %s (HTTP %s): %s\n' \
-                "$job_id" "$status" "$(cat /tmp/geode-build-logs/curl-error.txt)" \
-                >> "$GITHUB_STEP_SUMMARY"
+              message="Could not retrieve logs for job ${job_id} (HTTP ${status}): $(cat /tmp/geode-build-logs/curl-error.txt)"
+              printf '%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
+              printf '::error title=Build log retrieval failed::%s\n' "$message"
               rm -f "$logfile"
             fi
           done < <(jq -r '.jobs[] | select(.conclusion == "failure") | .id' /tmp/geode-build-jobs.json)
@@ -118,7 +119,7 @@ jobs:
               done <<< "$tail_lines"
               tail_reported=1
             fi
-          done < <(find /tmp/geode-build-logs -type f -name '*.txt' -print0 2>/dev/null)
+          done < <(find /tmp/geode-build-logs -type f ! -name '*.zip' -print0 2>/dev/null)
           if [ "$matches" -eq 0 ]; then
             echo 'No compiler/CMake error keyword was found; inspect the final log lines above.' >> "$summary"
           fi
