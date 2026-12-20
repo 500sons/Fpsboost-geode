@@ -1,0 +1,9 @@
+# CMake / Geode build products
+build/
+build-*/
+cmake-build-*/
+*.geode
+
+# IDE files
+.vscode/
+.idea/
