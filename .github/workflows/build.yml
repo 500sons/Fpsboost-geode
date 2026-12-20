@@ -100,18 +100,25 @@ jobs:
           summary="$GITHUB_STEP_SUMMARY"
           echo '## Geode build diagnostics' >> "$summary"
           matches=0
+          tail_reported=0
           while IFS= read -r -d '' logfile; do
             errors=$(grep -Ein -A 5 'error|fail|fatal|undefined reference|No such file|manifest unknown|not found' "$logfile" | tail -n 50 || true)
             if [ -n "$errors" ]; then
-              echo "### $(basename "$logfile")" >> "$summary"
+              echo "### $(basename "$logfile") — matching log excerpts" >> "$summary"
               printf '%s\n' "$errors" >> "$summary"
+              matches=$((matches + 1))
+            fi
+            if [ "$tail_reported" -eq 0 ]; then
+              tail_lines=$(tail -n 40 "$logfile")
+              echo "### $(basename "$logfile") — final log lines" >> "$summary"
+              printf '%s\n' "$tail_lines" >> "$summary"
               while IFS= read -r line; do
                 safe_line=${line//'%'/'%25'}
-                printf '::error title=Geode build log::%s\n' "$safe_line"
-              done <<< "$errors"
-              matches=$((matches + 1))
+                printf '::error title=Geode build log tail::%s\n' "$safe_line"
+              done <<< "$tail_lines"
+              tail_reported=1
             fi
           done < <(find /tmp/geode-build-logs -type f -name '*.txt' -print0 2>/dev/null)
           if [ "$matches" -eq 0 ]; then
-            echo 'No compiler/CMake error pattern was found in the downloaded logs. Check the failing build step in the Actions UI.' >> "$summary"
+            echo 'No compiler/CMake error keyword was found; inspect the final log lines above.' >> "$summary"
           fi
