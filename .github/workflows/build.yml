@@ -94,7 +94,7 @@ jobs:
           echo '## Geode build diagnostics' >> "$summary"
           matches=0
           while IFS= read -r -d '' logfile; do
-            errors=$(grep -Ein -A 5 'CMake Error|fatal error:|error:|undefined reference|No such file or directory|manifest unknown|not found' "$logfile" | tail -n 40 || true)
+            errors=$(grep -Ein -A 5 'error|fail|fatal|undefined reference|No such file|manifest unknown|not found' "$logfile" | tail -n 50 || true)
             if [ -n "$errors" ]; then
               echo "### $(basename "$logfile")" >> "$summary"
               printf '%s\n' "$errors" >> "$summary"
