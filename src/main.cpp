@@ -1,5 +1,4 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/GameObject.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/ui/GeodeUI.hpp>
@@ -243,18 +242,8 @@ class $modify(FpsBoosterGameObject, GameObject) {
     }
 };
 
-// In Ultra Low Graphics mode, hide objects explicitly marked as decoration.
-// They remain in the level's object/collision data; only their rendering is
-// suppressed, so gameplay objects and triggers are not removed.
-class $modify(FpsBoosterGameLayer, GJBaseGameLayer) {
-    void addObject(GameObject* object) {
-        GJBaseGameLayer::addObject(object);
-        if (g_ultraGraphicsActive && object && object->m_isDecoration) {
-            object->setVisible(false);
-        }
-    }
-};
-
+// In Ultra Low Graphics mode, hide decoration objects already loaded into the
+// current level. They remain in the level's object/collision data.
 class $modify(FpsBoosterPlayLayer, PlayLayer) {
     bool init(GJGameLevel* level, bool dontCreateObjects) {
         auto const lowDetailEnabled = Mod::get()->getSettingValue<bool>("low-detail-mode");
@@ -276,6 +265,15 @@ class $modify(FpsBoosterPlayLayer, PlayLayer) {
         }
 
         if (g_ultraGraphicsActive) {
+            if (this->m_objects) {
+                for (unsigned int i = 0; i < this->m_objects->count(); i++) {
+                    auto* object = static_cast<GameObject*>(this->m_objects->objectAtIndex(i));
+                    if (object && object->m_isDecoration) {
+                        object->setVisible(false);
+                    }
+                }
+            }
+
             // Also stop expensive non-gameplay scene visuals. These affect the
             // current level only and are discarded with its PlayLayer.
             this->toggleBGEffectVisibility(false);
