@@ -1,7 +1,8 @@
 #include <Geode/Geode.hpp>
+#include <Geode/modify/PlayLayer.hpp>
+#include <Geode/modify/CCParticleSystemQuad.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/cocos/draw_nodes/CCDrawNode.h>
-#include <Geode/cocos/particle_nodes/CCParticleSystemQuad.h>
 
 #include <cstdio>
 
@@ -130,7 +131,7 @@ class $modify(FpsBoosterPlayLayer, PlayLayer) {
     }
 };
 
-class $modify(FpsBoosterParticleSystem, cocos2d::CCParticleSystemQuad) {
+class $modify(FpsBoosterParticleSystem, CCParticleSystemQuad) {
     void draw() {
         if (Mod::get()->getSettingValue<bool>("reduce-effects")) {
             return;
