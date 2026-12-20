@@ -74,11 +74,18 @@ jobs:
 
           while IFS= read -r job_id; do
             [ -n "$job_id" ] || continue
-            logfile="/tmp/geode-build-logs/${job_id}.txt"
+            logfile="/tmp/geode-build-logs/${job_id}.zip"
             status=$(curl --location --silent --show-error --write-out '%{http_code}' \
               "${headers[@]}" "$api/actions/jobs/${job_id}/logs" \
               --output "$logfile" 2>/tmp/geode-build-logs/curl-error.txt || true)
-            if [ "$status" != "200" ]; then
+            if [ "$status" = "200" ]; then
+              mkdir -p "/tmp/geode-build-logs/${job_id}"
+              if ! unzip -oq "$logfile" -d "/tmp/geode-build-logs/${job_id}"; then
+                mv "$logfile" "/tmp/geode-build-logs/${job_id}.txt"
+              else
+                rm -f "$logfile"
+              fi
+            else
               printf 'Could not retrieve logs for job %s (HTTP %s): %s\n' \
                 "$job_id" "$status" "$(cat /tmp/geode-build-logs/curl-error.txt)" \
                 >> "$GITHUB_STEP_SUMMARY"
